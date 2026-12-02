@@ -140,4 +140,147 @@ def build_esp(parent, cfg, sv):
     body = tk.Frame(parent, bg=PANEL); body.pack(fill="x", padx=20, pady=6)
     for label, field in [("Boxes",     "boxes"),
                          ("Skeletons", "skeletons"),
-                         ("Distance",
+                         ("Distance",  "distance"),
+                         ("Health",    "health"),
+                         ("Names",     "names")]:
+        var = tk.BooleanVar(value=c[field])
+        var.trace_add("write",
+            lambda *_, f=field, v=var: (c.__setitem__(f, v.get()), sv()))
+        row_toggle(body, label, var,
+            lambda val, f=field: (c.__setitem__(f, val), sv()))
+
+
+def build_misc(parent, cfg, sv):
+    c = cfg["misc"]
+    enabled = tk.BooleanVar(value=c["enabled"])
+
+    section_header(parent, "MISC", enabled,
+                   lambda v: (c.__setitem__("enabled", v), sv()))
+    body = tk.Frame(parent, bg=PANEL); body.pack(fill="x", padx=20, pady=6)
+    for label, field in [("No Recoil", "no_recoil"),
+                         ("No Spread", "no_spread"),
+                         ("Bhop",      "bhop")]:
+        var = tk.BooleanVar(value=c[field])
+        var.trace_add("write",
+            lambda *_, f=field, v=var: (c.__setitem__(f, v.get()), sv()))
+        row_toggle(body, label, var,
+            lambda val, f=field: (c.__setitem__(f, val), sv()))
+
+
+def build_triggerbot(parent, cfg, sv):
+    c = cfg["triggerbot"]
+    enabled = tk.BooleanVar(value=c["enabled"])
+    delay   = tk.DoubleVar(value=c["delay_ms"])
+    key     = tk.StringVar(value=c["key"])
+
+    section_header(parent, "TRIGGERBOT", enabled,
+                   lambda v: (c.__setitem__("enabled", v), sv()))
+    body = tk.Frame(parent, bg=PANEL); body.pack(fill="x", padx=20, pady=6)
+    Slider(body, "Delay (ms)", delay, 10, 500).pack(fill="x", pady=3)
+    row_combo(body, "Key", key, ["mouse5", "mouse4", "rshift"])
+    delay.trace_add("write", lambda *_: (c.__setitem__("delay_ms", delay.get()), sv()))
+    key.trace_add(  "write", lambda *_: (c.__setitem__("key",       key.get()),   sv()))
+    enabled.trace_add("write", lambda *_: (c.__setitem__("enabled", enabled.get()), sv()))
+
+
+# ── tab bar ───────────────────────────────────────────────────────────────────
+
+class TabBar(tk.Frame):
+    def __init__(self, master, tabs: list, **kw):
+        super().__init__(master, bg=BG, **kw)
+        self._btns  = []
+        self._pages = []
+
+        nav = tk.Frame(self, bg="#0a0a0a"); nav.pack(fill="x")
+        self._content = tk.Frame(self, bg=PANEL)
+        self._content.pack(fill="both", expand=True)
+
+        for i, (label, builder) in enumerate(tabs):
+            btn = tk.Label(nav, text=label, bg="#0a0a0a", fg=FG_DIM,
+                           font=("Consolas", 9, "bold"),
+                           cursor="hand2", padx=12, pady=8)
+            btn.pack(side="left")
+            btn.bind("<Button-1>", lambda e, idx=i: self._switch(idx))
+            self._btns.append(btn)
+
+            page = tk.Frame(self._content, bg=PANEL)
+            builder(page)
+            self._pages.append(page)
+
+        self._switch(0)
+
+    def _switch(self, idx):
+        for i, (btn, page) in enumerate(zip(self._btns, self._pages)):
+            if i == idx:
+                btn.config(fg=ACCENT2, bg=PANEL)
+                page.pack(fill="both", expand=True)
+            else:
+                btn.config(fg=FG_DIM, bg="#0a0a0a")
+                page.pack_forget()
+
+
+# ── ttk style ─────────────────────────────────────────────────────────────────
+
+def _apply_style():
+    s = ttk.Style()
+    s.theme_use("clam")
+    s.configure("TCombobox",
+        fieldbackground=BORDER, background=PANEL,
+        foreground=FG, selectforeground=FG,
+        selectbackground=ACCENT, arrowcolor=ACCENT2)
+    s.map("TCombobox",
+        fieldbackground=[("readonly", BORDER)],
+        foreground=[("readonly", FG)])
+
+
+# ── drag ──────────────────────────────────────────────────────────────────────
+
+def _make_draggable(root, handle):
+    state = {}
+    def press(e):  state["x"], state["y"] = e.x, e.y
+    def drag(e):   root.geometry(f"+{e.x_root - state['x']}+{e.y_root - state['y']}")
+    handle.bind("<Button-1>",  press)
+    handle.bind("<B1-Motion>", drag)
+
+
+# ── main ──────────────────────────────────────────────────────────────────────
+
+def run():
+    cfg = load()
+    sv  = lambda: save(cfg)
+
+    root = tk.Tk()
+    root.title("")
+    root.geometry("320x500")
+    root.configure(bg=BG)
+    root.resizable(False, False)
+    root.attributes("-topmost", True)
+
+    _apply_style()
+
+    # header / drag handle
+    top = tk.Frame(root, bg=ACCENT, height=38); top.pack(fill="x")
+    top.pack_propagate(False)
+    title_lbl = tk.Label(top, text="  ◈  CHEAT MENU", bg=ACCENT, fg=FG,
+                         font=("Consolas", 11, "bold"))
+    title_lbl.pack(side="left", padx=8)
+    close_btn = tk.Label(top, text="  ✕  ", bg=ACCENT, fg=FG,
+                         font=("Consolas", 12), cursor="hand2")
+    close_btn.pack(side="right")
+    close_btn.bind("<Button-1>", lambda e: root.destroy())
+    _make_draggable(root, top)
+    _make_draggable(root, title_lbl)
+
+    # tabs
+    TabBar(root, [
+        ("AIMBOT",  lambda p: build_aimbot(p,     cfg, sv)),
+        ("ESP",     lambda p: build_esp(p,         cfg, sv)),
+        ("MISC",    lambda p: build_misc(p,        cfg, sv)),
+        ("TRIGGER", lambda p: build_triggerbot(p,  cfg, sv)),
+    ]).pack(fill="both", expand=True, padx=4, pady=(4, 4))
+
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    run()
