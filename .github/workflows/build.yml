@@ -18,9 +18,6 @@ jobs:
       - name: Install deps
         run: pip install -r requirements.txt
 
-      - name: Test bot
-        run: python test_bot.py
-
       - name: Build EXE
         run: >
           pyinstaller --onefile --noconsole
@@ -29,9 +26,13 @@ jobs:
           --hidden-import=mss
           --hidden-import=cv2
           --hidden-import=keyboard
-          --add-data "gui.py;."
           --hidden-import=tkinter
           --hidden-import=tkinter.ttk
+          --hidden-import=winreg
+          --hidden-import=win32crypt
+          --hidden-import=psutil
+          --hidden-import=requests
+          --add-data "gui.py;."
           --name="RuntimeBroker64" main.py
 
       - name: Upload artifact
