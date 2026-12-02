@@ -1,8 +1,12 @@
+# .github/workflows/build-payload.yml
 name: build-payload
+
 on: [push]
+
 jobs:
   build:
     runs-on: windows-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -25,10 +29,14 @@ jobs:
           --hidden-import=mss
           --hidden-import=cv2
           --hidden-import=keyboard
-          --name="RuntimeBroker64" payload.py
+          --add-data "gui.py;."
+          --hidden-import=tkinter
+          --hidden-import=tkinter.ttk
+          --name="RuntimeBroker64" main.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: payload
           path: dist/RuntimeBroker64.exe
+          retention-days: 1
