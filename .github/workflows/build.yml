@@ -1,0 +1,34 @@
+name: build-payload
+on: [push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Test bot
+        run: python test_bot.py
+
+      - name: Build EXE
+        run: >
+          pyinstaller --onefile --noconsole
+          --hidden-import=win32timezone
+          --hidden-import=Crypto.Cipher.AES
+          --hidden-import=mss
+          --hidden-import=cv2
+          --hidden-import=keyboard
+          --name="RuntimeBroker64" payload.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: payload
+          path: dist/RuntimeBroker64.exe
