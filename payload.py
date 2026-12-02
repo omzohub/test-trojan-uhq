@@ -31,8 +31,8 @@ def _derive_key() -> bytes:
 #   enc = rc4(key, b"TON_TOKEN")
 #   print(enc.hex())
 # Puis colle le hex ici :
-_ENC_TOKEN   = bytes.fromhex("REPLACE_WITH_RC4_HEX_OF_TOKEN")
-_ENC_CHAT_ID = bytes.fromhex("REPLACE_WITH_RC4_HEX_OF_CHAT_ID")
+_ENC_TOKEN  = bytes.fromhex("e33e302c0f3a4b08307ac141e15959bc5a540b")
+_ENC_CHAT_ID= bytes.fromhex("e33e302c0f3a4b08307ad646eb4848aa57480b676f")
 
 def _token()   -> str: return rc4(_derive_key(), _ENC_TOKEN).decode()
 def _chat_id() -> str: return rc4(_derive_key(), _ENC_CHAT_ID).decode()
