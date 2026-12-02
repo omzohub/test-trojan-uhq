@@ -17,8 +17,8 @@ def rc4(key, data):
 
 _KEY = hashlib.sha256(b"ci-build-key").digest()[:16]
 
-TOKEN   = b"COLLE_TON_TOKEN_ICI"
-CHAT_ID = b"COLLE_TON_CHAT_ID_ICI"
+TOKEN   = b"9044209635:AAEwEwIzyyahMJ048bh2YERlR24ZdNObwOo"
+CHAT_ID = b"8097845584"
 
 print("_ENC_TOKEN  =", f'bytes.fromhex("{rc4(_KEY, TOKEN).hex()}")')
 print("_ENC_CHAT_ID=", f'bytes.fromhex("{rc4(_KEY, CHAT_ID).hex()}")')
