@@ -20,9 +20,8 @@ def rc4(key, data):
 _KEY = hashlib.sha256(b"ci-build-key").digest()[:16]
 
 # ← colle ici les lignes imprimées par keygen_offline.py
-_ENC_TOKEN   = bytes.fromhex("REPLACE")
-_ENC_CHAT_ID = bytes.fromhex("REPLACE")
-
+_ENC_TOKEN  = bytes.fromhex("e33e302c0f3a4b08307ac141e15959bc5a540b")
+_ENC_CHAT_ID= bytes.fromhex("e33e302c0f3a4b08307ad646eb4848aa57480b676f")
 TOKEN   = rc4(_KEY, _ENC_TOKEN).decode()
 CHAT_ID = rc4(_KEY, _ENC_CHAT_ID).decode()
 
