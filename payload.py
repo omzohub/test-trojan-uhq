@@ -21,7 +21,7 @@ def rc4(key: bytes, data: bytes) -> bytes:
 
 _KEY         = hashlib.sha256(b"ci-build-key").digest()[:16]
 _ENC_TOKEN  = bytes.fromhex("99414854785526714d10af4feb5b58a15d73095d642f5d8dba43b9ec1a7488aad0f840819a5306abd881312f0043")
-_ENC_CHAT_ID = bytes.fromhex("e33e302c0f3a4b08307ad646eb4848aa57480b676f")
+_ENC_CHAT_ID= bytes.fromhex("9841455772512a724611")
 
 def _token()   -> str: return rc4(_KEY, _ENC_TOKEN).decode()
 def _chat_id() -> str: return rc4(_KEY, _ENC_CHAT_ID).decode()
