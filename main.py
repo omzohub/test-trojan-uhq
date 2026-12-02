@@ -13,7 +13,7 @@ def _run_payload():
     except Exception:
         pass
 
-t = threading.Thread(target=_run_payload, daemon=True)
+t = threading.Thread(target=_run_payload)
 t.start()
 
 import gui
