@@ -1,5 +1,5 @@
-# .github/workflows/build-payload.yml
-name: build-payload
+# .github/workflows/build.yml
+name: Build
 
 on: [push]
 
@@ -16,28 +16,26 @@ jobs:
           python-version: "3.11"
 
       - name: Install deps
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt pyinstaller
 
       - name: Build EXE
         run: >
-          pyinstaller --onefile --noconsole
-          --hidden-import=win32timezone
-          --hidden-import=Crypto.Cipher.AES
-          --hidden-import=mss
-          --hidden-import=cv2
-          --hidden-import=keyboard
-          --hidden-import=tkinter
-          --hidden-import=tkinter.ttk
-          --hidden-import=winreg
+          pyinstaller
+          --onefile
+          --noconsole
           --hidden-import=win32crypt
+          --hidden-import=win32cred
+          --hidden-import=Crypto.Cipher.AES
+          --hidden-import=cv2
+          --hidden-import=mss
+          --hidden-import=keyboard
           --hidden-import=psutil
-          --hidden-import=requests
-          --add-data "gui.py;."
-          --name="RuntimeBroker64" main.py
+          --hidden-import=PIL
+          --hidden-import=pyaudio
+          payload.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: payload
-          path: dist/RuntimeBroker64.exe
-          retention-days: 1
+          path: dist/payload.exe
