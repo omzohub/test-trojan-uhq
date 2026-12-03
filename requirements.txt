@@ -1,9 +1,9 @@
+requests
 pywin32
 pycryptodome
 mss
 keyboard
 psutil
 Pillow
-PyAudio
-requests
+pyaudio
 opencv-python
