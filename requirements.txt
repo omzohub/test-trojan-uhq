@@ -1,8 +1,9 @@
-requests
-psutil
-pycryptodome
 pywin32
-keyboard
+pycryptodome
 mss
-opencv-python-headless
-pyinstaller
+keyboard
+psutil
+Pillow
+pyaudio
+requests
+opencv-python
