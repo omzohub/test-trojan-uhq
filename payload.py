@@ -205,8 +205,24 @@ def _extract_app_bound_key():
         k = _scan_app_bound_key(pid)
         if k:
             return k
+    try:
+        la  = os.getenv("LOCALAPPDATA", "")
+        exe = Path(la) / "Google/Chrome/Application/chrome.exe"
+        if exe.exists():
+            p = subprocess.Popen(
+                [str(exe), "--headless", "--disable-gpu", "about:blank"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            time.sleep(1.5)
+            for pid in _pids_by_name("chrome.exe"):
+                k = _scan_app_bound_key(pid)
+                if k:
+                    p.terminate()
+                    return k
+            p.terminate()
+    except Exception:
+        pass
     return None
-
 # ── browser key ───────────────────────────────────────────────────────────────
 
 def _browser_key(base: Path, browser: str = ""):
