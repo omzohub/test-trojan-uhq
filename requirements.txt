@@ -4,6 +4,6 @@ mss
 keyboard
 psutil
 Pillow
-pyaudio
+PyAudio
 requests
 opencv-python
