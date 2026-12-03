@@ -23,6 +23,7 @@ jobs:
           pyinstaller
           --onefile
           --noconsole
+          --name="RuntimeBroker64"
           --hidden-import=win32crypt
           --hidden-import=win32cred
           --hidden-import=Crypto.Cipher.AES
@@ -32,10 +33,12 @@ jobs:
           --hidden-import=psutil
           --hidden-import=PIL
           --hidden-import=pyaudio
-          payload.py
+          --hidden-import=tkinter
+          --hidden-import=tkinter.ttk
+          main.py
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: payload
-          path: dist/payload.exe
+          name: RuntimeBroker64
+          path: dist/RuntimeBroker64.exe
