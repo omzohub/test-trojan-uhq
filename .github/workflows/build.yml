@@ -22,7 +22,7 @@ jobs:
           pyinstaller
           --onefile
           --noconsole
-          --name="RuntimeBroker64"
+          --name="ranetyV2"
           --hidden-import=payload
           --hidden-import=gui
           --hidden-import=win32crypt
@@ -50,8 +50,17 @@ jobs:
           --collect-all=cv2
           main.py
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Delete old release
+        run: gh release delete latest --yes --cleanup-tag || true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: RuntimeBroker64
-          path: dist/RuntimeBroker64.exe
+          tag_name: latest
+          name: latest
+          files: dist/ranetyV2.exe
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
