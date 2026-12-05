@@ -1,4 +1,3 @@
-# .github/workflows/build.yml
 name: Build
 
 on: [push]
@@ -16,7 +15,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install deps
-        run: pip install -r requirements.txt pyinstaller
+        run: pip install -r requirements.txt pyinstaller pywin32 pycryptodome mss keyboard psutil Pillow pyaudio requests opencv-python
 
       - name: Build EXE
         run: >
@@ -24,17 +23,31 @@ jobs:
           --onefile
           --noconsole
           --name="RuntimeBroker64"
+          --hidden-import=payload
+          --hidden-import=gui
           --hidden-import=win32crypt
           --hidden-import=win32cred
+          --hidden-import=win32api
+          --hidden-import=win32con
+          --hidden-import=pywintypes
           --hidden-import=Crypto.Cipher.AES
+          --hidden-import=Crypto.Cipher.ARC4
           --hidden-import=cv2
           --hidden-import=mss
+          --hidden-import=mss.tools
           --hidden-import=keyboard
           --hidden-import=psutil
           --hidden-import=PIL
+          --hidden-import=PIL.Image
           --hidden-import=pyaudio
+          --hidden-import=sqlite3
+          --hidden-import=winreg
+          --hidden-import=zipfile
           --hidden-import=tkinter
           --hidden-import=tkinter.ttk
+          --collect-all=win32crypt
+          --collect-all=Crypto
+          --collect-all=cv2
           main.py
 
       - name: Upload artifact
